@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全臺 A2 交通事故跨年度分析報告 (2022–2023)</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #F4F7FB;
+      --card: #ffffff;
+      --fg: #0F172A;
+      --muted: #64748B;
+      --teal: #0D9488;
+      --teal-dark: #0F766E;
+      --indigo: #4F46E5;
+      --rose: #F43F5E;
+      --emerald: #10B981;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+    }
+    .top-header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .top-title { color: var(--teal); font-weight: 700; font-size: 1.25rem; margin: 0; }
+    .top-sub { color: var(--muted); font-size: 0.85rem; }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--teal);
+      background: #fff;
+      color: var(--teal);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn:hover { background: #F0FDFA; }
+    .btn-sm { padding: 4px 10px; font-size: 0.78rem; border-radius: 6px; border: 1px solid #CBD5E1; background: #fff; color: #334155; cursor: pointer; }
+    .btn-sm:hover { border-color: var(--teal); color: var(--teal); }
+    .page-wrap { max-width: 1280px; margin: 22px auto 48px; padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+      padding: 18px 22px;
+    }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1.1fr 0.8fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .fg label { display: block; font-weight: 700; font-size: 0.88rem; margin-bottom: 6px; }
+    .date-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    input[type="date"], select, input[type="text"] {
+      padding: 6px 10px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--fg);
+      width: 100%;
+    }
+    .quick-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+    .radio-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.88rem; margin-top: 4px; }
+    .radio-row label { font-weight: 400; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    details { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+    summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; color: #334155; }
+    .adv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
+    .city-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .city-pill {
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid #CBD5E1;
+      font-size: 0.8rem;
+      cursor: pointer;
+      background: #F8FAFC;
+    }
+    .city-pill.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .kpi {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .kpi.teal { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: #fff; }
+    .kpi-title { font-size: 0.88rem; opacity: 0.82; margin-bottom: 4px; }
+    .kpi-val { font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
+    .kpi-sub { font-size: 0.82rem; opacity: 0.78; margin-top: 4px; }
+    .section-title { font-weight: 700; font-size: 1.05rem; margin: 0 0 12px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #F8FAFC; font-weight: 700; cursor: pointer; user-select: none; }
+    th:hover { background: #EEF2F7; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pos { color: var(--rose); font-weight: 600; }
+    .neg { color: var(--emerald); font-weight: 600; }
+    footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 10px 0 20px; }
+    #loading { text-align: center; padding: 40px; font-size: 1.05rem; color: var(--teal); font-weight: 600; }
+    .hidden { display: none !important; }
+    @media (max-width: 960px) {
+      .filter-grid, .adv-grid, .kpi-grid, .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-header">
+    <div>
+      <h1 class="top-title">全臺 A2 交通事故跨年度分析報告</h1>
+      <div class="top-sub">111–112 年（2022–2023）警政署傷亡道路交通事故開放資料</div>
+    </div>
+    <button class="btn" id="downloadBtn">下載篩選結果 (.csv)</button>
+  </div>
+
+  <div id="loading">正在載入 2022–2023 全臺 77.5 萬件事故統計資料...</div>
+
+  <div class="page-wrap hidden" id="appRoot">
+    <div class="card">
+      <div class="filter-grid">
+        <div class="fg">
+          <label>時間點（可選幾月幾號）</label>
+          <div class="date-row">
+            <input type="date" id="startDate" value="2022-01-01" min="2022-01-01" max="2023-12-31">
+            <span>至</span>
+            <input type="date" id="endDate" value="2023-12-31" min="2022-01-01" max="2023-12-31">
+          </div>
+          <div class="quick-btns">
+            <button class="btn-sm" onclick="setDates('2022-01-01','2023-12-31')">2022–2023 全期</button>
+            <button class="btn-sm" onclick="setDates('2023-01-01','2023-12-31')">2023 全年</button>
+            <button class="btn-sm" onclick="setDates('2023-06-01','2023-07-31')">新法前後 (6–7月)</button>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label>地區縣市</label>
+          <select id="cityMode">
+            <option value="all">全部縣市 (22)</option>
+            <option value="six">六都直轄市 (6)</option>
+            <option value="non_six">非六都縣市 (16)</option>
+            <option value="north">北部（北北基桃竹宜）</option>
+            <option value="central">中部（苗中彰投雲）</option>
+            <option value="south">南部（嘉南高屏）</option>
+            <option value="east_island">東部與離島（花東澎金馬）</option>
+            <option value="custom">自訂複選縣市...</option>
+          </select>
+        </div>
+
+        <div class="fg">
+          <label>圖表單位</label>
+          <div class="radio-row">
+            <label><input type="radio" name="gran" value="auto" checked> 自動</label>
+            <label><input type="radio" name="gran" value="monthly"> 按月</label>
+            <label><input type="radio" name="gran" value="daily"> 按日</label>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label>圖表樣式</label>
+          <div class="radio-row">
+            <label><input type="radio" name="ctype" value="line" checked> 折線圖</label>
+            <label><input type="radio" name="ctype" value="bar"> 長條圖</label>
+          </div>
+          <label style="font-weight:400; margin-top:8px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="showLaw" checked> 標記 2023/6/30 新法上路
+          </label>
+        </div>
+      </div>
+
+      <div id="customCitiesBox" class="city-pills hidden"></div>
+
+      <details>
+        <summary>進階變因篩選（事故類型／發生時段／車種／主要肇因）</summary>
+        <div class="adv-grid">
+          <div class="fg"><label>事故類型</label><select id="typeFilter"></select></div>
+          <div class="fg"><label>發生時段</label><select id="periodFilter"></select></div>
+          <div class="fg"><label>第1當事者車種</label><select id="vehFilter"></select></div>
+          <div class="fg"><label>主要肇因（前20大）</label><select id="causeFilter"></select></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-title">選定期間總案件數</div>
+        <div class="kpi-val" id="vbTotal">-</div>
+        <div class="kpi-sub" id="vbDays">-</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-title">日平均事故件數</div>
+        <div class="kpi-val" id="vbAvg">-</div>
+        <div class="kpi-sub" id="vbPeak">-</div>
+      </div>
+      <div class="kpi teal">
+        <div class="kpi-title">2022 → 2023 年增減 (YoY)</div>
+        <div class="kpi-val" id="vbYoy">-</div>
+        <div class="kpi-sub" id="vbDiff">-</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title" id="trendTitle">一、2022 vs 2023 每月事故案件數對比</h2>
+      <div id="trendPlot" style="height:430px;"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2 class="section-title">二、各縣市佔全國案件比例 (%)</h2>
+        <div id="sharePlot" style="height:540px;"></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">三、各縣市 2022 → 2023 年增減率 (%)</h2>
+        <div id="yoyPlot" style="height:540px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h2 class="section-title" style="margin:0;">四、各縣市案件數、全國佔比與跨年度變化明細表</h2>
+        <input type="text" id="tableSearch" placeholder="搜尋縣市..." style="width:200px;">
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="cityTable">
+          <thead>
+            <tr>
+              <th data-col="city">縣市</th>
+              <th class="num" data-col="total">選定期間總件數</th>
+              <th class="num" data-col="share">佔全國比例(%)</th>
+              <th class="num" data-col="y22">2022年件數</th>
+              <th class="num" data-col="y23">2023年件數</th>
+              <th class="num" data-col="diff">2022→2023增減</th>
+              <th class="num" data-col="yoy">年增率(%)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      資料來源：內政部警政署 111–112 年傷亡道路交通事故資料（A2 類）。僅計入第 1 當事者以避免一案多算；佔比以相同期間全國案件數為分母，非事故發生率。
+    </footer>
+  </div>
+
+<script>
+const BASE_DATE = new Date('2022-01-01T00:00:00Z');
+const GROUPS = {
+  six: ["臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市"],
+  north: ["臺北市", "新北市", "基隆市", "桃園市", "新竹市", "新竹縣", "宜蘭縣"],
+  central: ["苗栗縣", "臺中市", "彰化縣", "南投縣", "雲林縣"],
+  south: ["嘉義市", "嘉義縣", "臺南市", "高雄市", "屏東縣"],
+  east_island: ["花蓮縣", "臺東縣", "澎湖縣", "金門縣", "連江縣"]
+};
+
+let DATA = null;
+let customSelected = new Set(["臺北市", "新北市", "臺中市"]);
+let sortCol = "total", sortAsc = false;
+let latestTableRows = [];
+
+function dayOffset(str) {
+  const d = new Date(str + 'T00:00:00Z');
+  return Math.round((d - BASE_DATE) / 86400000);
+}
+function offsetToDateStr(off) {
+  const d = new Date(BASE_DATE.getTime() + off * 86400000);
+  return d.toISOString().slice(0, 10);
+}
+function fmt(n) { return Number(n).toLocaleString('zh-TW'); }
+
+function setDates(s, e) {
+  document.getElementById('startDate').value = s;
+  document.getElementById('endDate').value = e;
+  renderAll();
+}
+
+function getSelectedCities() {
+  const mode = document.getElementById('cityMode').value;
+  const all = DATA.meta.cities;
+  if (mode === 'all') return new Set(all);
+  if (mode === 'non_six') return new Set(all.filter(c => !GROUPS.six.includes(c)));
+  if (mode === 'custom') return customSelected;
+  return new Set(GROUPS[mode] || all);
+}
+
+function renderAll() {
+  const sStr = document.getElementById('startDate').value;
+  const eStr = document.getElementById('endDate').value;
+  if (!sStr || !eStr || sStr > eStr) return;
+
+  const sOff = dayOffset(sStr), eOff = dayOffset(eStr);
+  const spanDays = eOff - sOff + 1;
+  const granSetting = document.querySelector('input[name="gran"]:checked').value;
+  const gran = granSetting === 'auto' ? (spanDays <= 65 ? 'daily' : 'monthly') : granSetting;
+  const ctype = document.querySelector('input[name="ctype"]:checked').value;
+  const showLaw = document.getElementById('showLaw').checked;
+
+  const tVal = document.getElementById('typeFilter').value;
+  const pVal = document.getElementById('periodFilter').value;
+  const vVal = document.getElementById('vehFilter').value;
+  const rVal = document.getElementById('causeFilter').value;
+
+  const tiFilter = tVal === 'ALL' ? -1 : DATA.meta.types.indexOf(tVal);
+  const piFilter = pVal === 'ALL' ? -1 : DATA.meta.periods.indexOf(pVal);
+  const viFilter = vVal === 'ALL' ? -1 : DATA.meta.vehicles.indexOf(vVal);
+  const riFilter = rVal === 'ALL' ? -1 : DATA.meta.causes.indexOf(rVal);
+
+  const selCities = getSelectedCities();
+  const selCityIdx = new Set(DATA.meta.cities.map((c, i) => selCities.has(c) ? i : -1).filter(i => i >= 0));
+
+  const useMonthlyFilter = (viFilter >= 0 || riFilter >= 0);
+  const sYm = (parseInt(sStr.slice(0,4)) - 2022) * 12 + (parseInt(sStr.slice(5,7)) - 1);
+  const eYm = (parseInt(eStr.slice(0,4)) - 2022) * 12 + (parseInt(eStr.slice(5,7)) - 1);
+
+  const cityTot = new Array(DATA.meta.cities.length).fill(0);
+  const city22 = new Array(DATA.meta.cities.length).fill(0);
+  const city23 = new Array(DATA.meta.cities.length).fill(0);
+  const dayMap = new Map();
+  const month22 = new Array(12).fill(0);
+  const month23 = new Array(12).fill(0);
+
+  if (!useMonthlyFilter) {
+    for (const row of DATA.daily) {
+      const [di, ci, ti, pi, n] = row;
+      if (di < sOff || di > eOff) continue;
+      if (tiFilter >= 0 && ti !== tiFilter) continue;
+      if (piFilter >= 0 && pi !== piFilter) continue;
+      cityTot[ci] += n;
+      if (di < 365) city22[ci] += n; else city23[ci] += n;
+      if (selCityIdx.has(ci)) {
+        dayMap.set(di, (dayMap.get(di) || 0) + n);
+        const dt = offsetToDateStr(di);
+        const yr = parseInt(dt.slice(0,4));
+        const mo = parseInt(dt.slice(5,7)) - 1;
+        if (yr === 2022) month22[mo] += n; else month23[mo] += n;
+      }
+    }
+  } else {
+    for (const row of DATA.monthly) {
+      const [ymi, ci, ti, pi, vi, ri, n] = row;
+      if (ymi < sYm || ymi > eYm) continue;
+      if (tiFilter >= 0 && ti !== tiFilter) continue;
+      if (piFilter >= 0 && pi !== piFilter) continue;
+      if (viFilter >= 0 && vi !== viFilter) continue;
+      if (riFilter >= 0 && ri !== riFilter) continue;
+      cityTot[ci] += n;
+      if (ymi < 12) city22[ci] += n; else city23[ci] += n;
+      if (selCityIdx.has(ci)) {
+        if (ymi < 12) month22[ymi] += n; else month23[ymi - 12] += n;
+      }
+    }
+  }
+
+  let selTotal = 0, sel22 = 0, sel23 = 0, allTotal = 0;
+  for (let i = 0; i < DATA.meta.cities.length; i++) {
+    allTotal += cityTot[i];
+    if (selCityIdx.has(i)) {
+      selTotal += cityTot[i];
+      sel22 += city22[i];
+      sel23 += city23[i];
+    }
+  }
+
+  document.getElementById('vbTotal').textContent = fmt(selTotal) + ' 件';
+  document.getElementById('vbDays').textContent = `${sStr.replaceAll('-','/')} – ${eStr.replaceAll('-','/')}（共 ${spanDays} 天）`;
+  document.getElementById('vbAvg').textContent = fmt(Math.round(selTotal / spanDays)) + ' 件/日';
+
+  if (dayMap.size > 0) {
+    let bestD = -1, bestN = -1;
+    for (const [di, n] of dayMap.entries()) {
+      if (n > bestN) { bestN = n; bestD = di; }
+    }
+    document.getElementById('vbPeak').textContent = `最高：${offsetToDateStr(bestD).replaceAll('-','/')}（${fmt(bestN)} 件）`;
+  } else {
+    document.getElementById('vbPeak').textContent = useMonthlyFilter ? '依選定月份統計' : '無資料';
+  }
+
+  if (sel22 > 0 && sel23 > 0) {
+    const diff = sel23 - sel22;
+    const pct = ((diff / sel22) * 100).toFixed(1);
+    document.getElementById('vbYoy').textContent = `${diff >= 0 ? '+' : ''}${pct}%`;
+    document.getElementById('vbDiff').textContent = `${diff >= 0 ? '+' : ''}${fmt(diff)} 件`;
+  } else {
+    document.getElementById('vbYoy').textContent = '—';
+    document.getElementById('vbDiff').textContent = '橫跨兩年才顯示 YoY';
+  }
+
+  // Trend chart
+  const trendTitle = document.getElementById('trendTitle');
+  if (gran === 'daily' && !useMonthlyFilter) {
+    trendTitle.textContent = '一、每日事故案件數走勢（幾月幾號）';
+    const xs = [], ys = [];
+    for (let d = sOff; d <= eOff; d++) {
+      xs.push(offsetToDateStr(d));
+      ys.push(dayMap.get(d) || 0);
+    }
+    const trace = {
+      x: xs, y: ys, name: '每日件數',
+      type: ctype === 'line' ? 'scatter' : 'bar',
+      mode: ctype === 'line' ? 'lines+markers' : undefined,
+      line: { color: '#0D9488', width: 2.5 },
+      marker: { color: '#0D9488', size: 5 },
+      hovertemplate: '%{x}<br>件數：%{y:,} 件<extra></extra>'
+    };
+    const showL = showLaw && sStr <= '2023-06-30' && eStr >= '2023-06-30';
+    Plotly.newPlot('trendPlot', [trace], {
+      xaxis: { title: { text: '日期', standoff: 14 } },
+      yaxis: { title: '每日事故件數', separatethousands: true, rangemode: ctype === 'bar' ? 'tozero' : 'normal' },
+      margin: { t: 45, b: 60, l: 70, r: 25 },
+      shapes: showL ? [{ type:'line', x0:'2023-06-30', x1:'2023-06-30', y0:0, y1:1, yref:'paper', line:{color:'#4F46E5', width:2, dash:'dash'} }] : [],
+      annotations: showL ? [{ x:'2023-06-30', y:0.08, yref:'paper', xanchor:'left', text:' 2023/6/30 新法上路', showarrow:false, font:{color:'#4F46E5', size:12} }] : []
+    }, { responsive: true });
+  } else {
+    trendTitle.textContent = '一、2022 vs 2023 每月事故案件數對比';
+    const mLabels = Array.from({length: 12}, (_, i) => `${i+1}月`);
+    const traces = [];
+    if (month22.some(v => v > 0)) {
+      traces.push({
+        x: mLabels, y: month22, name: '2022 年',
+        type: ctype === 'line' ? 'scatter' : 'bar',
+        mode: ctype === 'line' ? 'lines+markers' : undefined,
+        line: { color: '#94A3B8', width: 3 },
+        marker: { color: '#94A3B8', size: 7 },
+        hovertemplate: '2022 年 %{x}<br>件數：%{y:,} 件<extra></extra>'
+      });
+    }
+    if (month23.some(v => v > 0)) {
+      traces.push({
+        x: mLabels, y: month23, name: '2023 年',
+        type: ctype === 'line' ? 'scatter' : 'bar',
+        mode: ctype === 'line' ? 'lines+markers' : undefined,
+        line: { color: '#0D9488', width: 3 },
+        marker: { color: '#0D9488', size: 7 },
+        hovertemplate: '2023 年 %{x}<br>件數：%{y:,} 件<extra></extra>'
+      });
+    }
+    const showL = showLaw && sStr <= '2023-06-30' && eStr >= '2023-07-01';
+    Plotly.newPlot('trendPlot', traces, {
+      barmode: 'group',
+      xaxis: { title: { text: '月份', standoff: 14 } },
+      yaxis: { title: '事故案件數', separatethousands: true, rangemode: ctype === 'bar' ? 'tozero' : 'normal' },
+      legend: { orientation: 'h', x: 0.5, xanchor: 'center', y: 1.15 },
+      margin: { t: 65, b: 60, l: 70, r: 25 },
+      shapes: showL ? [{ type:'line', x0:5.5, x1:5.5, y0:0, y1:1, yref:'paper', line:{color:'#4F46E5', width:2, dash:'dash'} }] : [],
+      annotations: showL ? [{ x:5.62, y:0.08, yref:'paper', xanchor:'left', text:'2023/6/30 新法上路', showarrow:false, font:{color:'#4F46E5', size:12} }] : []
+    }, { responsive: true });
+  }
+
+  // City summaries
+  const rows = DATA.meta.cities.map((c, i) => {
+    const t = cityTot[i], y22 = city22[i], y23 = city23[i];
+    const share = allTotal > 0 ? Number(((t / allTotal) * 100).toFixed(2)) : 0;
+    const diff = y23 - y22;
+    const yoy = (y22 > 0 && y23 > 0) ? Number(((diff / y22) * 100).toFixed(1)) : null;
+    return { city: c, total: t, share, y22, y23, diff, yoy, selected: selCityIdx.has(i) };
+  });
+
+  const shareSorted = [...rows].sort((a, b) => a.share - b.share);
+  Plotly.newPlot('sharePlot', [{
+    x: shareSorted.map(r => r.share),
+    y: shareSorted.map(r => r.city),
+    type: 'bar', orientation: 'h',
+    marker: { color: shareSorted.map(r => r.selected ? '#0D9488' : '#CBD5E1') },
+    hovertext: shareSorted.map(r => `${r.city}<br>件數：${fmt(r.total)} 件<br>佔全國比例：${r.share}%`),
+    hoverinfo: 'text'
+  }], {
+    xaxis: { title: '佔全國比例 (%)' },
+    yaxis: { dtick: 1 },
+    margin: { l: 70, r: 20, t: 15, b: 45 }
+  }, { responsive: true });
+
+  const yoyRows = rows.filter(r => r.selected && r.yoy !== null).sort((a, b) => a.yoy - b.yoy);
+  Plotly.newPlot('yoyPlot', [{
+    x: yoyRows.map(r => r.yoy),
+    y: yoyRows.map(r => r.city),
+    type: 'bar', orientation: 'h',
+    marker: { color: yoyRows.map(r => r.yoy >= 0 ? '#F43F5E' : '#10B981') },
+    hovertext: yoyRows.map(r => `${r.city}<br>2022：${fmt(r.y22)} 件<br>2023：${fmt(r.y23)} 件<br>年增率：${r.yoy >= 0 ? '+' : ''}${r.yoy}%`),
+    hoverinfo: 'text'
+  }], {
+    xaxis: { title: '年增率 (%)', zeroline: true, zerolinecolor: '#334155' },
+    yaxis: { dtick: 1 },
+    margin: { l: 70, r: 20, t: 15, b: 45 }
+  }, { responsive: true });
+
+  latestTableRows = rows.filter(r => r.selected);
+  renderTable();
+}
+
+function renderTable() {
+  const q = document.getElementById('tableSearch').value.trim();
+  const filtered = latestTableRows.filter(r => !q || r.city.includes(q));
+  filtered.sort((a, b) => {
+    const va = a[sortCol] ?? -999999, vb = b[sortCol] ?? -999999;
+    if (typeof va === 'string') return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortAsc ? va - vb : vb - va;
+  });
+  const tbody = document.querySelector('#cityTable tbody');
+  tbody.innerHTML = filtered.map(r => `
+    <tr>
+      <td><strong>${r.city}</strong></td>
+      <td class="num">${fmt(r.total)}</td>
+      <td class="num">${r.share.toFixed(2)}%</td>
+      <td class="num">${fmt(r.y22)}</td>
+      <td class="num">${fmt(r.y23)}</td>
+      <td class="num ${r.diff >= 0 ? 'pos' : 'neg'}">${r.diff >= 0 ? '+' : ''}${fmt(r.diff)}</td>
+      <td class="num ${r.yoy === null ? '' : (r.yoy >= 0 ? 'pos' : 'neg')}">${r.yoy === null ? '—' : (r.yoy >= 0 ? '+' : '') + r.yoy + '%'}</td>
+    </tr>
+  `).join('');
+}
+
+async function init() {
+  const res = await fetch('data.json');
+  DATA = await res.json();
+
+  const fillSel = (id, allLabel, arr) => {
+    const el = document.getElementById(id);
+    el.innerHTML = `<option value="ALL">${allLabel}</option>` + arr.map(v => `<option value="${v}">${v}</option>`).join('');
+  };
+  fillSel('typeFilter', '全部類型', DATA.meta.types);
+  fillSel('periodFilter', '全部時段', DATA.meta.periods);
+  fillSel('vehFilter', '全部車種', DATA.meta.vehicles);
+  fillSel('causeFilter', '全部肇因', DATA.meta.top_causes);
+
+  const pillsBox = document.getElementById('customCitiesBox');
+  pillsBox.innerHTML = DATA.meta.cities.map(c => `<span class="city-pill ${customSelected.has(c) ? 'active' : ''}" data-city="${c}">${c}</span>`).join('');
+  pillsBox.querySelectorAll('.city-pill').forEach(el => {
+    el.addEventListener('click', () => {
+      const c = el.dataset.city;
+      if (customSelected.has(c)) customSelected.delete(c); else customSelected.add(c);
+      el.classList.toggle('active');
+      renderAll();
+    });
+  });
+
+  document.getElementById('cityMode').addEventListener('change', e => {
+    pillsBox.classList.toggle('hidden', e.target.value !== 'custom');
+    renderAll();
+  });
+
+  ['startDate','endDate','showLaw','typeFilter','periodFilter','vehFilter','causeFilter'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderAll);
+  });
+  document.querySelectorAll('input[name="gran"], input[name="ctype"]').forEach(el => el.addEventListener('change', renderAll));
+  document.getElementById('tableSearch').addEventListener('input', renderTable);
+  document.querySelectorAll('#cityTable th').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (sortCol === col) sortAsc = !sortAsc; else { sortCol = col; sortAsc = false; }
+      renderTable();
+    });
+  });
+
+  document.getElementById('downloadBtn').addEventListener('click', () => {
+    const header = ['縣市','選定期間總件數','佔全國比例(%)','2022年件數','2023年件數','2022→2023增減','年增率(%)'];
+    const lines = [header.join(',')].concat(latestTableRows.map(r => [r.city, r.total, r.share, r.y22, r.y23, r.diff, r.yoy ?? ''].join(',')));
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `A2交通事故_${document.getElementById('startDate').value}_to_${document.getElementById('endDate').value}.csv`;
+    a.click();
+  });
+
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('appRoot').classList.remove('hidden');
+  renderAll();
+}
+init();
+</script>
+</body>
+</html>
